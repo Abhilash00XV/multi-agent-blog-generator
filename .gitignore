@@ -1,0 +1,58 @@
+
+# ==============================
+# API KEYS AND ENVIRONMENT FILES
+# ==============================
+.env
+.env.*
+!.env.example
+
+# ==============================
+# PYTHON VIRTUAL ENVIRONMENTS
+# ==============================
+.venv/
+venv/
+env/
+
+# ==============================
+# PYTHON CACHE
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ==============================
+# PYCHARM AND VS CODE
+# ==============================
+.idea/
+.vscode/
+
+# ==============================
+# STREAMLIT SECRETS
+# ==============================
+.streamlit/secrets.toml
+
+# ==============================
+# GENERATED BLOGS
+# ==============================
+generated_blogs/
+
+# ==============================
+# LOG AND TEMPORARY FILES
+# ==============================
+*.log
+*.tmp
+*.bak
+
+# ==============================
+# WINDOWS AND MAC FILES
+# ==============================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==============================
+# TEST AND COVERAGE FILES
+# ==============================
+.pytest_cache/
+.coverage
+htmlcov/

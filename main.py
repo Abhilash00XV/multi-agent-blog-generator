@@ -1,63 +1,63 @@
 
+import os
 from datetime import datetime
+
 from agent1 import collect_data
 from agent2 import analyze_research
 from agent3 import write_blog
+from agent4 import blog_to_audio
 
 
-def main():
+def run_pipeline():
 
-    print("\n===================================")
-    print("       MULTI-AGENT BLOG GENERATOR")
-    print("===================================\n")
+    topic = input("Enter blog topic: ")
 
-    topic = input("Enter your research topic: ").strip()
-
-    if not topic:
-        print("Please enter a valid topic.")
-        return
-
-    # AGENT 1: Collect internet sources
-    print("\n[AGENT 1] Collecting internet sources...\n")
-
+    # Agent 1: Collect information
+    print("\nAgent 1: Collecting information...")
     collected_data = collect_data(topic)
 
-    print("\n[AGENT 1] Data collection completed!")
-
-    # AGENT 2: Analyze collected research
-    print("\n[AGENT 2] Analyzing collected information...\n")
-
+    # Agent 2: Filter and analyze information
+    print("\nAgent 2: Analyzing information...")
     research_analysis = analyze_research(
         topic,
         collected_data
     )
 
-    print("\n[AGENT 2] Research analysis completed!")
-
-    # AGENT 3: Generate the blog
-    print("\n[AGENT 3] Generating your blog...\n")
-
+    # Agent 3: Generate blog
+    print("\nAgent 3: Generating blog...")
     generated_blog = write_blog(
         topic,
         research_analysis
     )
+
+    # Create output folders
+    os.makedirs("generated_blogs", exist_ok=True)
+    os.makedirs("generated_audio", exist_ok=True)
+
+    # Generate common filename
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    blog_path = f"generated_blogs/blog_{timestamp}.md"
+    audio_path = f"generated_audio/blog_{timestamp}.mp3"
+
     # Save generated blog
-    filename = f"blog_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
+    with open(blog_path, "w", encoding="utf-8") as file:
+        file.write(str(generated_blog))
 
-    with open(filename, "w", encoding="utf-8") as file:
-        file.write(generated_blog)
+    print("\nBlog saved:", blog_path)
 
-    print(f"\nBlog successfully saved as: {filename}")
-    print("\n===================================")
-    print("          GENERATED BLOG")
-    print("===================================\n")
+    # Agent 4: Convert blog into speech
+    print("\nAgent 4: Reading generated blog...")
 
-    print(generated_blog)
+    blog_to_audio(
+        str(generated_blog),
+        audio_path
+    )
 
-    print("\n===================================")
-    print("       PIPELINE COMPLETED")
-    print("===================================")
+    print("\nComplete pipeline finished!")
+    print("Blog:", blog_path)
+    print("Audio:", audio_path)
 
 
 if __name__ == "__main__":
-    main()
+    run_pipeline()

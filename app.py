@@ -1,192 +1,112 @@
 
-import os
 import streamlit as st
+import os
 from datetime import datetime
 
 from agent1 import collect_data
 from agent2 import analyze_research
 from agent3 import write_blog
+from agent4 import blog_to_audio
 
-
-# ---------------- PAGE CONFIGURATION ----------------
 
 st.set_page_config(
-    page_title="AI Research & Blog Generator",
-    page_icon="🤖",
+    page_title="AI Blog Generator",
+    page_icon="🎧",
     layout="wide"
 )
 
-
-# ---------------- SESSION STATE ----------------
-
-if "generated_blog" not in st.session_state:
-    st.session_state.generated_blog = ""
-
-if "blog_filename" not in st.session_state:
-    st.session_state.blog_filename = ""
-
-
-# ---------------- SIDEBAR ----------------
-
-with st.sidebar:
-    st.title("🤖 AI Blog Studio")
-
-    st.write("Multi-Agent Research & Blog Generator")
-
-    st.divider()
-
-    st.subheader("Agent Workflow")
-
-    st.markdown("""
-    1. 🔍 **Agent 1:** Data Collector
-
-    2. 🧠 **Agent 2:** Research Analyst
-
-    3. ✍️ **Agent 3:** Blog Writer
-    """)
-
-    st.divider()
-
-    st.caption("Powered by CrewAI, Groq, Serper and Streamlit")
-
-
-# ---------------- MAIN INTERFACE ----------------
-
-st.title("AI Research & Blog Generator")
+st.title("🎧 AI Multi-Agent Blog Generator")
 
 st.write(
-    "Enter a topic and let three AI agents "
-    "research, analyze and generate a detailed blog."
+    "Generate blogs using multiple AI agents "
+    "and listen to them with AI voice narration."
 )
-
-st.divider()
 
 topic = st.text_input(
-    "Enter your research topic",
-    placeholder="Example: Generative AI in Healthcare"
+    "Enter your blog topic",
+    placeholder="e.g. Generative AI in Healthcare"
 )
 
-generate_button = st.button(
-    "🚀 Generate Blog",
-    type="primary",
-    use_container_width=True
-)
-
-
-# ---------------- GENERATE BLOG ----------------
-
-if generate_button:
+if st.button("Generate Blog", type="primary"):
 
     if not topic.strip():
-        st.warning("Please enter a research topic.")
+        st.warning("Please enter a blog topic.")
 
     else:
 
-        st.session_state.generated_blog = ""
-        st.session_state.blog_filename = ""
-
-        progress = st.progress(0)
-
         try:
-            with st.status(
-                "Starting your multi-agent workflow...",
-                expanded=True
-            ) as status:
-
-                # AGENT 1
-                st.write("🔍 Agent 1: Collecting internet sources...")
-
+            with st.spinner("Agent 1: Collecting information..."):
                 collected_data = collect_data(topic)
 
-                progress.progress(33)
-
-                st.write("✅ Agent 1 completed!")
-
-                # AGENT 2
-                st.write("🧠 Agent 2: Analyzing collected research...")
-
+            with st.spinner("Agent 2: Filtering information..."):
                 research_analysis = analyze_research(
-                    topic,
-                    collected_data
+                    topic, collected_data
                 )
 
-                progress.progress(66)
-
-                st.write("✅ Agent 2 completed!")
-
-                # AGENT 3
-                st.write("✍️ Agent 3: Generating your blog...")
-
+            with st.spinner("Agent 3: Generating blog..."):
                 generated_blog = write_blog(
-                    topic,
-                    research_analysis
+                    topic, research_analysis
                 )
 
-                progress.progress(100)
+            os.makedirs("generated_blogs", exist_ok=True)
+            os.makedirs("generated_audio", exist_ok=True)
 
-                # SAVE BLOG
-                os.makedirs("generated_blogs", exist_ok=True)
+            timestamp = datetime.now().strftime(
+                "%Y%m%d_%H%M%S"
+            )
 
-                filename = (
-                    f"blog_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
+            blog_path = f"generated_blogs/blog_{timestamp}.md"
+            audio_path = f"generated_audio/blog_{timestamp}.mp3"
+
+            with open(blog_path, "w", encoding="utf-8") as file:
+                file.write(str(generated_blog))
+
+            with st.spinner("Agent 4: Generating voice narration..."):
+                blog_to_audio(
+                    str(generated_blog),
+                    audio_path
                 )
 
-                filepath = os.path.join(
-                    "generated_blogs",
-                    filename
-                )
+            st.session_state["blog"] = str(generated_blog)
+            st.session_state["audio_path"] = audio_path
+            st.session_state["blog_path"] = blog_path
 
-                with open(filepath, "w", encoding="utf-8") as file:
-                    file.write(generated_blog)
-
-                st.session_state.generated_blog = generated_blog
-                st.session_state.blog_filename = filename
-
-                status.update(
-                    label="All three agents completed successfully!",
-                    state="complete",
-                    expanded=False
-                )
-
-            st.success("Your blog has been generated successfully!")
+            st.success("Blog and audio generated successfully!")
 
         except Exception as e:
-
-            progress.empty()
-
-            st.error("Something went wrong during blog generation.")
-            st.exception(e)
+            st.error(f"Generation failed: {e}")
 
 
-# ---------------- DISPLAY GENERATED BLOG ----------------
-
-if st.session_state.generated_blog:
+# Display generated blog
+if "blog" in st.session_state:
 
     st.divider()
+    st.subheader("📖 Generated Blog")
 
-    st.header("📄 Generated Blog")
-
-    st.caption(
-        f"Saved as: {st.session_state.blog_filename}"
-    )
-
-    tab1, tab2 = st.tabs(
-        ["📖 Blog Preview", "📝 Raw Markdown"]
-    )
-
-    with tab1:
-        st.markdown(st.session_state.generated_blog)
-
-    with tab2:
-        st.code(
-            st.session_state.generated_blog,
-            language="markdown"
-        )
+    st.markdown(st.session_state["blog"])
 
     st.download_button(
-        label="⬇️ Download Blog",
-        data=st.session_state.generated_blog,
-        file_name=st.session_state.blog_filename,
-        mime="text/markdown",
-        use_container_width=True
+        "Download Blog",
+        data=st.session_state["blog"],
+        file_name="generated_blog.md",
+        mime="text/markdown"
     )
+
+    st.divider()
+    st.subheader("🎧 Listen to Your Blog")
+
+    audio_path = st.session_state["audio_path"]
+
+    if os.path.exists(audio_path):
+
+        with open(audio_path, "rb") as audio_file:
+            audio_bytes = audio_file.read()
+
+        st.audio(audio_bytes, format="audio/mp3")
+
+        st.download_button(
+            "Download MP3",
+            data=audio_bytes,
+            file_name="generated_blog.mp3",
+            mime="audio/mpeg"
+        )
